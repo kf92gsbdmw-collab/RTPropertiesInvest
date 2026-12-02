@@ -179,23 +179,14 @@
         if (ok) { ok.textContent = 'Preview only: the enquiry form is not connected yet, so nothing was sent.'; ok.style.display = 'block'; }
         return;
       }
-      if (!form.hasAttribute('data-netlify')) return;        // plain mailto / other handler
-      e.preventDefault();
-      const btn = form.querySelector('button[type=submit]');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(form)).toString() });
-        if (!res.ok) throw new Error(res.status);
-        form.style.display = 'none';
-        const ok = form.parentElement.querySelector('.form-ok'); if (ok) ok.style.display = 'block';
-      } catch (err) {
-        // Netlify forms only work on the deployed site; fall back to e-mail
-        const mail = form.dataset.mail || '';
-        const fd = new FormData(form);
-        const body = [...fd.entries()].filter(([k]) => k !== 'form-name' && k !== 'bot-field').map(([k, v]) => k + ': ' + v).join('\n');
-        location.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Enquiry: ' + (fd.get('property') || 'RT Properties')) + '&body=' + encodeURIComponent(body);
-        btn.disabled = false;
-      }
+      e.preventDefault();                                   // open the visitor's e-mail app, prefilled
+      const fd = new FormData(form);
+      const sel = form.querySelector('select[name=property]');
+      const prop = sel ? sel.options[sel.selectedIndex].text : 'RT Properties';
+      const body = ['Name: ' + fd.get('name'), 'E-mail: ' + fd.get('email'), fd.get('phone') ? 'Phone: ' + fd.get('phone') : '', 'Property: ' + prop, '', fd.get('message') || ''].filter((l, i) => l !== '' || i === 4).join('\n');
+      location.href = 'mailto:' + (form.dataset.mail || '') + '?subject=' + encodeURIComponent('Enquiry: ' + prop) + '&body=' + encodeURIComponent(body);
+      const ok = form.parentElement.querySelector('.form-ok');
+      if (ok) { form.style.display = 'none'; ok.style.display = 'block'; }
     });
   }
   // property page CTA preselects the property in the contact form
